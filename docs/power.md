@@ -13,57 +13,52 @@ Power is responsible for:
 
 ## Current Architecture
 
-Power receives site power and distributes protected supply rails to all motors, actuators, control electronics, and computing hardware.
+Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and distributes protected supply rails to all motors, actuators, control electronics, and computing hardware.
 
 ```text
-480 VAC, 3-Phase Supply
-   |
-   +---- Energized Indicator (Stacklight)
+480 VAC, 3-Phase Supply (100 kW max)
    |
    +---- Main Disconnect (LOTO) & RCM
             |
-     E-Stop Contactor / Motor Control (VFD / Soft Starter)
+            +---- Energized Indicator (Stacklight)
             |
-       Main Motors
+            +---- Main E-Stop Contactor
+                     |
+                     +---- 3-Phase Distribution
+                              |
+                              +---- Branch Protection --> Digging VFD --> Digging Motor
+                              |
+                              +---- Branch Protection --> Thrust Micro-VFD --> Thrust Motor
 
 
-120 VAC Supply
+120 VAC Supply (1 of 2 TBC 20 A Circuits)
    |
-24 VDC Power Supply
+24 VDC Power Supply (240-480 W)
    |
-   +---- Unswitched 24 VDC Bus (Control & Telemetry Electronics)
+   +---- Unswitched 24 VDC Bus (Control, Sensors & Telemetry Electronics)
    |        |
    |     5 VDC Conversion (Low-Voltage Logic)
    |
-   +---- Switched 24 VDC Bus (E-Stop Gated Contactor Coils & Actuators)
+   +---- Switched 24 VDC Bus (E-Stop Gated Contactor Coils, VFD STO & Actuators)
 ```
 
 ### High-Power & Motor Control Hardware
 
-*   480 VAC 3-phase distribution, cabling, and locking connectors
+*   480 VAC 3-phase intake, locking connectors, and parallel branch distribution for the digging and thrust drives
 *   Lock Out Tag Out (LOTO) main disconnect and residual current monitoring (e.g., Bender RCM420)
-*   480 VAC stacklight wired directly to indicate when the machine is energized
-*   VFD, soft starter, or main contactor power-stage wiring and thermal management
+*   480 VAC stacklight wired downstream of the LOTO disconnect to indicate when the machine is energized
+*   Shared main E-stop contactor feeding separate branch protection and VFDs for the digging motor and thrust motor
 
 ### Low-Voltage Distribution
 
-*   120 VAC to 24 VDC power supply and distribution
-*   separation of low-voltage control/telemetry bus (remains active during E-stop) and actuator/contactor coil bus (inhibited during E-stop)
-*   DC/DC conversion (e.g., 5 VDC) for low-level and high-level logic hardware
+*   120 VAC (single 20 A circuit) to 24 VDC power supply (240–480 W class, e.g., NDR-240-24 / NDR-480-24) and distribution
+*   Separation of unswitched 24 VDC control/telemetry bus (remains active during E-stop) and switched 24 VDC coil/actuator bus (physically interrupted during E-stop)
+*   DC/DC conversion (5 VDC) for low-level and high-level logic hardware
+*   Second TBC 120 VAC circuit left spare for external convenience loads (e.g., Operator Station laptop)
 
 ### Safety & E-Stop Power Interruption (Joint with Control)
 
 *   Power and Control co-design the physical E-stop circuit, safety relay wiring, and motor-inhibit/contactor coil connections so hazardous power is interrupted near the source while maintaining safe low-voltage telemetry.
-
-## M2 Design Work
-
-*   complete the machine power budget across all subsystems
-*   size circuit breakers, fuses, contactors, and cabling
-*   establish electrical wire color-coding standards
-*   select motor-control hardware (VFD vs. soft starter vs. contactors)
-*   design the 480 VAC, 120 VAC, and 24 VDC electrical schematics
-*   co-design the E-stop safety relay and motor-inhibit wiring with Control
-*   select power supply telemetry sensors (voltage, current, supply temperature) to feed into Control
 
 ## Open Questions
 

@@ -44,28 +44,24 @@ The general power distribution structure is:
 ```text
 480 VAC, 3-Phase
        |
-Protection / Disconnect
+LOTO Disconnect / RCM / Main E-Stop Contactor
        |
-Motor Control
+3-Phase Branch Distribution
        |
-Main Motors
+       +---- Digging VFD ----> Digging Motor
+       |
+       +---- Thrust Micro-VFD ----> Thrust Motor
 
 
-120 VAC
+120 VAC (Single 20 A Circuit)
    |
-24 VDC Power Supply
+24 VDC Power Supply (240-480 W)
    |
-24 VDC Distribution
+   +---- Unswitched 24 VDC (Control, Sensors & Telemetry)
+   |        |
+   |     5 VDC Conversion (Low-Voltage Electronics)
    |
-   +---- Control Hardware
-   |
-   +---- Sensors and Instrumentation
-   |
-   +---- Supporting Electrical Devices
-   |
-   +---- 5 VDC/DC Conversion
-              |
-       Lower-Voltage Electronics
+   +---- Switched 24 VDC (E-Stop Gated Coils, STO & Actuators)
 ```
 
 ## 4. Subsystem Responsibilities
@@ -181,8 +177,8 @@ Hardwired Relay             24 VDC safety
 Digging motor drive         480 VAC VFD                 Control       powers and controls the digging motor using open loop vector 
                                                                       control. 
 
-*Thrust controller          VSM                        Control        used to excavate vertical underground shafts while simultaneously 
-                                                                      lowering the lining
+Thrust motor drive          480 VAC Micro-VFD           Control       powers and controls the thrust motor (variable feed speed,
+                                                                      reverse/retraction, and STO) on a dedicated 480 VAC branch.
 
 ## Key readings
 
