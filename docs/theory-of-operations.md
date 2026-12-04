@@ -61,26 +61,17 @@ Unit Modes can **only be changed while in `STOPPED` or `IDLE`** so the machine n
 
 ---
 
-## 4. Subsystem States 
+## 4. Subsystem States
 
-Each electrical subsystem (`Power`, `Control`, `Software`) uses PackML-aligned state names and `[Machine: ...]` tags so it is always clear how Pages 2–4 of [state-machine.pdf](diagrams/state-machine.pdf) line up with Page 1.
+**Control (Teensy 4.1)** directly executes the Page 1 PackML machine state machine, so it does not have a separate redundant diagram. Only subsystems with distinct physical or network states (**Power** and **Software**) have their own diagrams in [state-machine.pdf](diagrams/state-machine.pdf) (Pages 2–3).
 
-### 4.1 Power (`docs/power/` — Page 2)
-* **`PWR_OFF`** *(Machine: `POWER_OFF`)* — All power disconnected (LOTO or outage).
-* **`PWR_ABORTED`** *(Machine: `ABORTING`, `ABORTED`)* — Unswitched 24V is on for telemetry, but 480V and Switched 24V / STO are cut.
-* **`PWR_STOPPED`** *(Machine: `CLEARING`, `STOPPED`)* — Hardware safety relay is reset, but the 480V contactor is still open.
-* **`PWR_ENERGIZED`** *(Machine: `RESETTING`..`STOPPING`)* — 480V contactor is closed (stacklight on) and STO permit is active.
+### 4.1 Power — Physical Rails (`docs/power/` — Page 2)
+* **`UNPOWERED`** *(Machine: `POWER_OFF`)* — All power disconnected (LOTO or outage).
+* **`CONTROL_24V_ONLY`** *(Machine: `ABORTED`, `CLEARING`, `STOPPED`)* — Unswitched 24V is on for telemetry, 480V contactor and Switched 24V / STO are open, and HV capacitors are safe (<50 V).
+* **`HV_ENERGIZED`** *(Machine: `RESETTING`..`STOPPING`)* — 480V contactor is closed (stacklight on) and STO permit is active.
+* **`CAP_DISCHARGING`** *(Machine: `ABORTING` / post-`STOPPING`)* — 480V contactor just opened; VFD capacitors bleed through discharge resistors to <50 V within ≤30 s before entering `CONTROL_24V_ONLY`.
 
-### 4.2 Control — Teensy 4.1 & Motor Drives (`docs/control/` — Page 3)
-*Thrust direction is also gated by travel-limit switches.*
-* **`CTRL_OFF`** *(Machine: `POWER_OFF`)* — Control power off; motor drives off with STO active.
-* **`CTRL_ABORTED`** *(Machine: `ABORTING`, `ABORTED`, `CLEARING`)* — Latched safe state after boot, E-stop, VFD trip, critical fault, or >10 s comm loss.
-* **`CTRL_STOPPED`** *(Machine: `STOPPED`)* — Drives inhibited at 0 RPM; safe to change Unit Modes.
-* **`CTRL_IDLE`** *(Machine: `RESETTING`, `IDLE`)* — 480V armed and STO released; both VFDs ready at 0 RPM.
-* **`CTRL_EXECUTE`** *(Machine: `STARTING`, `EXECUTE`)* — Actively driving the Digging and Thrust VFDs in `PRODUCTION` or `MANUAL` mode.
-* **`CTRL_STOPPING`** *(Machine: `STOPPING`)* — Ramping both VFDs smoothly down to 0 RPM before returning to `CTRL_STOPPED`.
-
-### 4.3 Software — Raspberry Pi 5 & GUI (`docs/software/` — Page 4)
+### 4.2 Software — Raspberry Pi 5 & GUI (`docs/software/` — Page 3)
 * **`SW_OFFLINE`** *(Machine: `POWER_OFF`)* — Raspberry Pi powered off.
 * **`SW_CONNECTING`** *(Boot)* — Pi booted and connecting to the Teensy 4.1.
 * **`SW_MONITOR_ONLY`** *(Machine: `ABORTING`, `ABORTED`, `CLEARING`)* — Live telemetry and logging active, but motion controls are locked out.
@@ -88,18 +79,18 @@ Each electrical subsystem (`Power`, `Control`, `Software`) uses PackML-aligned s
 * **`SW_COMM_STALE`** *(Comm Loss → `ABORTED`)* — Heartbeat lost (>10 s); GUI flags data **STALE**, locks controls, and logs the outage.
 * **`SW_SHUTTING_DOWN`** *(Machine: `STOPPED → POWER_OFF`)* — Saves external datastore logs and shuts down the Pi cleanly.
 
-### 4.4 Machine-to-Subsystem Mapping
+### 4.3 Machine-to-Subsystem Mapping
 Every subsystem is always in a defined state for every machine state:
 
-| Machine State | Power | Control (Teensy & Drives) | Software (Pi 5 & GUI) |
-| :--- | :--- | :--- | :--- |
-| `POWER_OFF` | `PWR_OFF` | `CTRL_OFF` | `SW_OFFLINE` *(or `SW_COMM_STALE` if externally powered)* |
-| `ABORTING` | `PWR_ABORTED` | `CTRL_ABORTED` | `SW_MONITOR_ONLY` *(or `SW_COMM_STALE`)* |
-| `ABORTED` | `PWR_ABORTED` | `CTRL_ABORTED` | `SW_MONITOR_ONLY` *(or `SW_COMM_STALE`)* |
-| `CLEARING` | `PWR_STOPPED` | `CTRL_ABORTED` | `SW_MONITOR_ONLY` |
-| `STOPPED` | `PWR_STOPPED` | `CTRL_STOPPED` | `SW_CONTROL_ACTIVE` *(or `SW_SHUTTING_DOWN`)* |
-| `RESETTING` | `PWR_ENERGIZED` | `CTRL_STOPPED` → `CTRL_IDLE` | `SW_CONTROL_ACTIVE` |
-| `IDLE` | `PWR_ENERGIZED` | `CTRL_IDLE` | `SW_CONTROL_ACTIVE` |
-| `STARTING` | `PWR_ENERGIZED` | `CTRL_IDLE` → `CTRL_EXECUTE` | `SW_CONTROL_ACTIVE` |
-| `EXECUTE` | `PWR_ENERGIZED` | `CTRL_EXECUTE` | `SW_CONTROL_ACTIVE` |
-| `STOPPING` | `PWR_ENERGIZED` | `CTRL_STOPPING` | `SW_CONTROL_ACTIVE` |
+| Machine State (Control / Teensy 4.1) | Power (Hardware Rails) | Software (Pi 5 & GUI) |
+| :--- | :--- | :--- |
+| `POWER_OFF` | `UNPOWERED` | `SW_OFFLINE` *(or `SW_COMM_STALE` if externally powered)* |
+| `ABORTING` | `CAP_DISCHARGING` | `SW_MONITOR_ONLY` *(or `SW_COMM_STALE`)* |
+| `ABORTED` | `CONTROL_24V_ONLY` | `SW_MONITOR_ONLY` *(or `SW_COMM_STALE`)* |
+| `CLEARING` | `CONTROL_24V_ONLY` | `SW_MONITOR_ONLY` |
+| `STOPPED` | `CONTROL_24V_ONLY` | `SW_CONTROL_ACTIVE` *(or `SW_SHUTTING_DOWN`)* |
+| `RESETTING` | `HV_ENERGIZED` | `SW_CONTROL_ACTIVE` |
+| `IDLE` | `HV_ENERGIZED` | `SW_CONTROL_ACTIVE` |
+| `STARTING` | `HV_ENERGIZED` | `SW_CONTROL_ACTIVE` |
+| `EXECUTE` | `HV_ENERGIZED` | `SW_CONTROL_ACTIVE` |
+| `STOPPING` | `HV_ENERGIZED` → `CAP_DISCHARGING` | `SW_CONTROL_ACTIVE` |
