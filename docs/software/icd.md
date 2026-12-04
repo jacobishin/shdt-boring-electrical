@@ -1,92 +1,82 @@
 # Interface Control Document (ICD)
-This document defines the communication interfaces between the Surface Operator Station (Raspberry Pi 5 + Monitor), the onboard Teensy 4.1, the motor VFDs, the TBC Competition Server, and off-machine telemetry logging. All PackML state names, Unit Modes, and abort rules match [Theory of Operations](../theory-of-operations.md).
+
+**Owners:** Software & Control  
+**Related:** [Communications Decision](../decisions/inter-controller-comms.md) · [Theory of Operations](../theory-of-operations.md) · [Electrical Architecture](../architecture.md)
+
+This document defines how the **Surface Raspberry Pi 5**, **Onboard Teensy 4.1**, **VFDs**, and **TBC Competition Server** talk to each other. All machine states (`ABORTED`, `STOPPED`, `IDLE`, `EXECUTE`, etc.) match [Theory of Operations](../theory-of-operations.md).
 
 ---
 
-## 1. Communications Overview
+## 1. System Overview
 
 ```mermaid
 flowchart LR
-    MON["Surface Monitor & Controls"] <-->|"HDMI / USB"| PI["Raspberry Pi 5\n(Surface Station)"]
-    PI -->|"HTTPS POST (0.2 Hz)"| TBC["TBC Server"]
-    PI -->|"SQLite / CSV (10 Hz)"| LOG["Off-Machine Logs"]
+    PI["Surface Pi 5\n(Monitor GUI + Logs)"] -->|"HTTPS POST (every 5 s)"| TBC["TBC Server"]
     PI <-->|"Shielded Ethernet\nTCP + JSON (10 Hz)"| TEENSY["Teensy 4.1\n(Onboard Control)"]
-    TEENSY <-->|"Isolated RS-485 Modbus\n+ 24V Enable/Fault"| VFDS["Digging & Thrust VFDs"]
-    SENS["Sensors"] -->|"Analog / Digital"| TEENSY
-    TEENSY <-->|"24V Permit & Status"| SAFETY["Hardwired Safety Relay"]
-    SAFETY -.->|"Hardwired STO (No SW)"| VFDS
+    TEENSY <-->|"RS-485 Modbus\n+ 24V Enable/Fault"| VFDS["Digging & Thrust VFDs"]
+    SENS["Sensors & Safety Relay"] <-->|"24V / Analog / Digital"| TEENSY
+    SENS -.->|"Hardwired STO (No SW)"| VFDS
 ```
 
-### Link Summary
-
-| Link | Physical Connection | Protocol / Format | Nominal Rate |
+| Connection | Cable / Link | How They Talk | Speed |
 | :--- | :--- | :--- | :--- |
-| **Surface Monitor ↔ Pi 5** | Direct HDMI + USB (at Surface Station) | Local GUI application | `10 Hz` display refresh |
-| **Pi 5 ↔ Teensy 4.1** | Direct shielded Ethernet cable | TCP, newline-delimited JSON (static IPs) | `10 Hz` each way |
-| **Teensy 4.1 ↔ VFDs** | Shielded RS-485 + 24 V opto-isolated I/O | Modbus RTU + discrete Enable/Fault | `10 Hz` poll |
-| **Safety Relay → VFDs** | Hardwired Switched 24 V (NC loop) | Dual-channel Safe Torque Off (STO) | Instant (Hardware) |
-| **Pi 5 → TBC Server** | Site internet uplink | HTTPS `POST`, JSON (NABC Rev B §9.c) | `0.2 Hz` (every `5 s`) |
-| **Pi 5 → External Logs** | Local storage on Surface Pi 5 (off-machine) | SQLite / CSV | `10 Hz` |
+| **Pi 5 ↔ Teensy 4.1** | One shielded Ethernet cable | TCP + simple JSON text | `10 Hz` (10×/sec) |
+| **Teensy 4.1 ↔ VFDs** | Shielded RS-485 cable + 24 V wires | Modbus + Enable/Fault | `10 Hz` |
+| **Safety Relay → VFDs** | Hardwired 24 V safety loop | Safe Torque Off (STO) | Instant (hardware) |
+| **Pi 5 → TBC Server** | Site internet | HTTPS `POST` (JSON) | `0.2 Hz` (every `5 s`) |
 
 ---
 
-## 2. Raspberry Pi 5 ↔ Teensy 4.1 Interface
+## 2. Raspberry Pi 5 ↔ Teensy 4.1
 
-### 2.1 Connection & Message Format
-* **Connection:** Static IP link over a direct shielded Ethernet cable. Teensy 4.1 acts as the TCP server; the Surface Pi 5 connects as the single TCP client.
-* **Format:** One JSON object per line (`\n`-terminated). Every message includes `type`, `seq` (sequence number), and `ts_ms` (sender timestamp).
+* **How they connect:** One direct shielded Ethernet cable with static IP addresses. Teensy waits for the connection (TCP server); the Surface Pi 5 connects to it (TCP client).
+* **Message format:** One plain-text JSON message per line. Every message includes a message type, a sequence number, and a timestamp.
 
-### 2.2 Commands (Pi 5 → Teensy 4.1)
+### Commands (Pi 5 → Teensy 4.1)
 
-| `type` | Rate | Fields | Validation on Teensy |
+| Message | When Sent | What It Carries | Teensy Rules |
 | :--- | :--- | :--- | :--- |
-| `heartbeat` | `10 Hz` | `sw_state`, `tbc_uplink_ok` | Resets Teensy's comm-loss watchdog. |
-| `packml_cmd` | On click | `cmd` (`CLEAR`, `RESET`, `START`, `STOP`, `ABORT`, `PREPARE_SHUTDOWN`), `operator_id` | `ABORT` allowed from any `ABORTABLE` state; `CLEAR` only from `ABORTED` after hardware E-stop & safety relay are reset; `RESET` only from `STOPPED` with interlocks clear; `START` only from `IDLE`. |
-| `set_mode` | On click | `mode` (`PRODUCTION`, `MAINTENANCE`, `MANUAL`), `operator_id` | Allowed **only** in `STOPPED` or `IDLE`. `MANUAL` requires mandatory safety inputs (motor temp/current, E-stop, comms) to be healthy. |
-| `manual_setpoint` | `10 Hz` while moving | `dig_enable`, `dig_speed_pct` (`0..100`), `dig_dir` (`FWD`/`REV`), `thrust_enable`, `thrust_vel_pct` (`-100..+100`) | Applied **only** in `EXECUTE` while in `MANUAL` or `MAINTENANCE`. If updates stop for `> 1.0 s`, Teensy ramps drives to `0%`. |
-| `interlock_override` | On TBC approval | `channel`, `override` (`true`/`false`), `tbc_approval_code`, `operator_id` | Disables/re-enables a software interlock for a specific Master I/O channel. **Hardware E-stop, STO/contactor mismatch, RCM fault, 100 kW cap, and comm-loss abort cannot be overridden.** |
-| `homing_sync` | Post-reboot | `action` (`restore_depth`, `zero_depth`), `depth_m`, `target_depth_m` | Restores physical bore depth/chainage after a power-loss reboot (`CTL-03` / NABC §10.h). |
+| **Heartbeat** | `10 Hz` | Pi software status | Tells Teensy the Pi is still alive. |
+| **State Command** | On button click | `CLEAR`, `RESET`, `START`, `STOP`, `ABORT` | Teensy only allows valid PackML transitions (e.g., `CLEAR` only after E-stop is released). |
+| **Mode Switch** | On button click | `PRODUCTION`, `MAINTENANCE`, or `MANUAL` | Only allowed while stopped (`STOPPED` or `IDLE`). |
+| **Manual Speeds** | `10 Hz` in `MANUAL` | Digging speed (`0–100%`, fwd/rev) & Thrust speed (`-100%` to `+100%`) | Only used in `MANUAL`/`MAINTENANCE`. Stops motors if updates pause for `> 1 s`. |
+| **Interlock Override** | With TBC approval | Sensor name, enable/disable, TBC approval code | Can only bypass software sensor interlocks. **Never** bypasses E-stop, STO, or comm-loss abort. |
 
-### 2.3 Telemetry & Responses (Teensy 4.1 → Pi 5)
+### Telemetry & Replies (Teensy 4.1 → Pi 5)
 
-| `type` | Rate | Contents |
+| Message | When Sent | What It Carries |
 | :--- | :--- | :--- |
-| `telemetry` | `10 Hz` | **State:** `packml_state`, `unit_mode`, `uptime_ms`, `last_pi_hb_age_ms`<br>**Safety & Status:** E-stop, safety relay, contactor aux, Digging/Thrust STO, RCM, HV cap `<50 V`, target depth, travel limits, active faults/warnings/interlocks/overrides, unresponsive sensors<br>**Power:** 480 V bus voltage/current, total power (kW), 120 V bus, 24 V unswitched/switched buses, PSU temp<br>**Drives & Bore:** digging RPM/cmd/current/temp/VFD fault, thrust velocity/current/VFD fault, drill depth, feed speed<br>**Guidance:** inclination, roll, pitch, heading |
-| `cmd_ack` | On command | `acked_seq`, `acked_type`, `status` (`ACCEPTED` or reject reason), `packml_state`, `unit_mode` |
-| `event` | On change | `severity` (`INFO`, `WARN`, `ALARM`, `ABORT`), `event_name`, `channel`, `value`, `prev_state`, `new_state` |
+| **Live Telemetry** | `10 Hz` | Current PackML state & mode; safety status (E-stop, safety relay, STO, faults, active interlocks/overrides); power voltages & total kW; digging & thrust motor RPM, current, temp, and VFD faults; bore depth, feed speed, and inclination. |
+| **Command Reply** | After each command | Whether the Teensy accepted or rejected the command (and why). |
+| **Event Alert** | When something trips | State changes, interlock trips, or VFD faults with timestamp. |
 
-*(Warn/alarm thresholds live in the Master I/O List in [architecture.md](../architecture.md#master-io).)*
+*(Warn/alarm limits for each sensor live in [architecture.md](../architecture.md#master-io).)*
 
-### 2.4 Link Health & Comm-Loss Watchdog
+### Link Health & Comm-Loss Rules
 
-Both controllers run independent timers. These thresholds supersede the earlier `0.5 s / 1.0 s` draft values in `architecture.md` so brief network glitches do not cause nuisance trips while strictly meeting the `> 10 s` rule (`CTL-03`, NABC §10.c/10.f):
+Both controllers constantly watch for messages from the other side:
 
-| Condition | Threshold | Owner | Action |
-| :--- | :---: | :--- | :--- |
-| **Manual Setpoint Hold** | `> 1.0 s` | Teensy 4.1 | Ramps manual VFD setpoints to `0%` while staying in `EXECUTE`. |
-| **Link Degraded Warning** | `> 2.0 s` | Pi 5 & Teensy | GUI displays yellow `LINK DEGRADED` warning; event logged. |
-| **Stale-Data Flag & Lockout** | `> 3.0 s` | Pi 5 GUI | All Critical I/O flagged **STALE**, motion controls locked, auto-reconnect starts. |
-| **Hard Comm-Loss Abort** | **`> 10.0 s`** | **Both** | **Teensy Local Abort:** transitions to `ABORTING → ABORTED`, sets `0 RPM`, drops `RUN_ENABLE` & safety permit (opens 480 V contactor & asserts STO), latches `COMM_LOSS`.<br>**Pi Global Abort:** enters `SW_COMM_STALE`, locks controls, logs outage, sets `mining: false` in TBC POSTs. |
-| **Unresponsive Sensor** | `> 10.0 s` | Teensy 4.1 | Flags sensor unresponsive and trips Critical I/O interlock (`CTL-02`). |
-
-**Power Loss & Recovery:** Because the Pi 5 runs on surface power, it stays online if the machine loses power, immediately warns the operator, and auto-reconnects when the Teensy reboots. Reconnecting never auto-clears `ABORTED` — the operator must run PackML two-action recovery (`Clear` → `STOPPED`, then `Reset` → `IDLE`) and confirm depth via `homing_sync` if `uptime_ms` reset.
+* **`> 3 seconds` silent (Stale Data):** The Pi GUI flags all critical sensor readings as **STALE**, locks out normal control buttons, warns the operator, and tries to reconnect automatically.
+* **`> 10 seconds` silent (Comm-Loss Abort):**
+  * **Teensy (Local Abort):** Immediately stops both motors, drops its safety enable signal (cutting 480 V / engaging STO), and latches into `ABORTED`.
+  * **Pi 5 (Global Abort):** Enters `SW_COMM_STALE`, keeps controls locked, logs the outage, and sets `mining: false` in TBC updates.
+* **Machine Power Loss & Recovery:** Because the Pi 5 is powered on the surface, it stays on if the machine loses power, alerts the operator, and auto-reconnects when the Teensy boots back up. Reconnecting never auto-starts the machine — the operator must do the two-step recovery (`Clear`, then `Reset`) and confirm bore depth before digging again.
+* **Sensor Timeout:** If any critical sensor stops responding for `> 10 seconds`, the Teensy trips an interlock.
 
 ---
 
-## 3. Teensy 4.1 ↔ Digging & Thrust VFD Interface
+## 3. Teensy 4.1 ↔ Digging & Thrust VFDs
 
-Both the **Digging 480 V VFD** and **Thrust 480 V Micro-VFD** use three layers:
-
-1. **Hardwired Safety (Independent of Software):** The Safety Relay feeds Switched 24 V to Dual-Channel **Safe Torque Off (STO)** on both VFDs and the Main 480 V Contactor (wire-break = safe).
-2. **24 V Opto-Isolated Discrete I/O:** Dedicated signals between Teensy and each VFD for `RUN_ENABLE` (DO), `FAULT_RESET` (DO), `VFD_READY / FAULT` (DI), and `STO_FB` (DI).
-3. **Modbus RTU over Isolated RS-485:** One daisy-chained shielded twisted-pair cable from Teensy to Slave `#1` (Digging VFD) and Slave `#2` (Thrust Micro-VFD), polled at `10 Hz` to send speed/direction and read back RPM/frequency, motor current, DC bus voltage, active power, drive temp, and fault codes. Both VFDs are configured with an internal **1.0 s comm-loss timeout** to stop if Teensy stops polling.
+* **Hardwired Safety (no software):** The Safety Relay cuts Switched 24 V to both VFDs' **Safe Torque Off (STO)** inputs whenever E-stop is pressed or a safety fault occurs.
+* **24 V Enable & Fault Wires:** Opto-isolated 24 V signals let the Teensy enable/reset each VFD and verify each VFD's Ready/Fault and STO status.
+* **RS-485 (Modbus):** One shielded cable connects the Teensy to both VFDs (`10 Hz` updates) to send speed/direction and read back motor current, RPM, voltage, and fault codes. Both VFDs are set to **stop automatically if Modbus stops for `1 s`**.
 
 ---
 
-## 4. External Telemetry & Logging
+## 4. TBC Server & Off-Machine Logging
 
-### 4.1 TBC Competition Server (≥ 0.1 Hz HTTP POST JSON)
-Per **NABC 2027 Full Rules (Rev B), §9.c**, the Pi 5 sends an HTTPS `POST` (with TBC-provided URL and auth credentials) at **`0.2 Hz` (every 5 s)** — 2× faster than the `0.1 Hz` requirement (`Warn > 12 s`, `Alarm > 20 s`, diagnostic):
+### TBC Competition Server (`≥ 0.1 Hz` HTTP POST)
+Per **NABC 2027 Rules §9.c**, the Pi 5 posts a JSON update to TBC's server every **5 seconds (`0.2 Hz`)** using the URL and credentials provided at competition:
 
 ```json
 {
@@ -103,39 +93,30 @@ Per **NABC 2027 Full Rules (Rev B), §9.c**, the Pi 5 sends an HTTPS `POST` (wit
   "extra": {
     "packml_state": "EXECUTE",
     "unit_mode": "PRODUCTION",
-    "comms_ok": true,
-    "estop_healthy": true,
     "total_power_kw": 14.8,
     "dig_rpm": 28.4,
     "dig_current_a": 18.6,
-    "dig_motor_temp_c": 46.2,
-    "thrust_vel_pct": 35.0,
-    "inclination_deg": 0.45
+    "dig_motor_temp_c": 46.2
   }
 }
 ```
-* `mining` is `true` only when in `EXECUTE` + `PRODUCTION` during an official dig; `false` otherwise.
-* Position (`easting`, `northing`, `elevation`) is transformed into the TBC-provided Texas Central Stateplane frame.
+* `mining` is `true` only while actively digging in `EXECUTE` + `PRODUCTION`.
 
-### 4.2 External Datastore (Off-Machine Logs on Surface Pi 5)
-Per `SW-01` and **NABC §10.d**, the Surface Pi 5 logs all Master I/O List data off-machine into **SQLite databases (with CSV export)** so logs are preserved if the machine loses power and can be easily opened or plotted for debugging and TBC inspection:
-* **`telemetry` (`10 Hz`):** UTC timestamp + all fields from Teensy `telemetry` + `comms_stale` flag.
-* **`events` (on change):** UTC timestamp, severity, event name, channel, value, previous/new PackML state.
-* **`commands` (on click):** UTC timestamp, operator ID, command, parameters, Teensy ack status, and `tbc_approval_code` (for any interlock override).
+### Off-Machine Logging (NABC §10.d)
+Because the Pi 5 sits on the surface, it saves all Master I/O List data off-machine into **SQLite / CSV files** (easy to open or plot for debugging and TBC review):
+* **`telemetry`** (`10 Hz`): Timestamp + all live sensor and motor readings + stale flag.
+* **`events`**: Every state change, warning, interlock trip, and comm-loss event.
+* **`commands`**: Every operator command, Teensy reply, and TBC interlock override code.
 
 ---
 
-## 5. Communication Hardware & Cabling (BOM Additions)
+## 5. Hardware & Cabling to Add to BOM
 
-Items to add to the shared Electrical BOM for this ICD:
-
-| Component | Qty | Owner | Purpose |
+| Item | Qty | Owner | Purpose |
 | :--- | :---: | :--- | :--- |
-| Teensy 4.1 Native Ethernet Kit (MagJack + ribbon) | 1 | Control | Isolated Ethernet port on Teensy 4.1 |
-| Shielded Ethernet Tether Cable (surface-to-enclosure) | 1 | Software | Direct link between Surface Pi 5 and onboard Teensy 4.1 |
-| Sealed Shielded RJ45 Bulkhead Pass-Through | 1 | Power / Software | Enclosure entry for the Ethernet tether |
-| Isolated RS-485 Transceiver Module (3.3 V logic) | 1 | Control | Teensy ↔ VFD Modbus RTU bus |
-| Shielded Twisted-Pair RS-485 Cable + 120 Ω Terminators | 1 set | Control | Daisy-chain bus to Digging & Thrust VFDs |
-| 24 V Opto-Isolated Digital I/O Modules (3.3 V ↔ 24 V) | 2 | Control | Isolated VFD Enable/Reset/Fault/STO & Safety Relay signals |
-| Surface Monitor, Keyboard & Mouse | 1 set | Software | Operator & Telemetry GUI at Surface Station (plugged into Pi 5) |
-| USB-A to Micro-USB Cable | 1 | Control | Bench-only Teensy flashing & debug |
+| Teensy 4.1 Native Ethernet Kit | 1 | Control | Adds isolated Ethernet port to Teensy 4.1 |
+| Shielded Ethernet Cable + Enclosure Pass-Through | 1 | Software | Connects Surface Pi 5 to onboard Teensy 4.1 |
+| Isolated RS-485 Module + Shielded RS-485 Cable | 1 | Control | Connects Teensy 4.1 to both VFDs (Modbus) |
+| 24 V Opto-Isolated Digital I/O Modules | 2 | Control | Isolates 3.3 V Teensy from 24 V VFD & safety signals |
+| Surface Monitor, Keyboard & Mouse | 1 set | Software | Operator GUI plugged directly into Surface Pi 5 |
+| USB-A to Micro-USB Cable | 1 | Control | Bench-only Teensy programming & debugging |
