@@ -61,7 +61,7 @@ Unit Modes can **only be changed while in `STOPPED` or `IDLE`** so the machine n
 
 ---
 
-## 4. Subsystem States & Alignment with the Machine
+## 4. Subsystem States 
 
 Each electrical subsystem (`Power`, `Control`, `Software`) uses PackML-aligned state names and `[Machine: ...]` tags so it is always clear how Pages 2–4 of [state-machine.pdf](diagrams/state-machine.pdf) line up with Page 1.
 
