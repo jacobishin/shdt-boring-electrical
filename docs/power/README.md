@@ -56,9 +56,9 @@ Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and di
 *   DC/DC conversion (5 VDC) for low-level and high-level logic hardware
 *   Second TBC 120 VAC circuit left spare for external convenience loads (e.g., Operator Station laptop)
 
-### Safety & E-Stop Power Interruption (Joint with Control)
+### Safety & E-Stop Power Interruption
 
-*   Power and Control co-design the physical E-stop circuit, safety relay wiring, and motor-inhibit/contactor coil connections so hazardous power is interrupted near the source while maintaining safe low-voltage telemetry.
+*   Design the physical E-stop circuit, safety relay wiring, and motor-inhibit/contactor coil connections so hazardous power is interrupted near the source while maintaining safe low-voltage telemetry.
 
 ## Open Questions
 
