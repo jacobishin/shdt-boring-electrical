@@ -39,19 +39,21 @@ Control owns both the physical electrical interfacing and the embedded C/C++ fir
 
 ### Safety & Motor Inhibit Interface (Joint with Power)
 
-*   Control specifies the safety relay logic, E-stop state monitoring, and two-action reset behavior.
-*   Control and Power jointly own the interface between the safety relay outputs, 24 VDC contactor/relay coils, and VFD Safe Torque Off (STO) / motor-inhibit inputs.
+*   Control specifies the safety relay logic, E-stop state monitoring, and two-action reset behavior (`Clear` + `Reset` per [Theory of Operations](../theory-of-operations.md)).
+*   Control and Power jointly own the interface between the safety relay outputs, 24 VDC contactor/relay coils, and VFD Dual-Channel Safe Torque Off (`STO1/STO2`) motor-inhibit inputs.
 
-## M2 Design Work
+### Inter-Controller & VFD Communications
 
-*   define the machine state diagrams and Theory of Operations
-*   finalize the I/O List (critical flags, warning bounds, alarm/interlock bounds)
-*   select sensors and design signal-conditioning circuits
-*   implement initial low-level controller firmware structure on the Teensy 4.1
-*   co-define the serial/network Interface Control Document (ICD) and heartbeat watchdog with Software
-*   define local abort behavior upon communication loss or sensor timeout (>10 seconds)
-*   define reboot and encoder/position homing behavior so I/O reflects physical reality after power loss
-*   co-design the hardwired E-stop and motor-inhibit schematic with Power
+*   **Teensy 4.1 ↔ Surface Raspberry Pi 5:** Direct **shielded Ethernet** (Teensy Native Ethernet kit, TCP Server) using **newline-delimited JSON** (`10 Hz` bidirectional heartbeat/telemetry, `> 10.0 s` autonomous Local Abort). See [Interface Control Document (ICD)](../software/icd.md) and [Communications Decision](../decisions/inter-controller-comms.md).
+*   **Teensy 4.1 ↔ Digging & Thrust VFDs:** **Modbus RTU over Isolated RS-485** (`10 Hz` poll, `1.0 s` VFD internal comm-loss stop watchdog) combined with **24 V opto-isolated discrete DI/DO** (`RUN_ENABLE`, `FAULT_RESET`, `VFD_READY / FAULT`, `STO_FB`) and hardwired Switched 24 V STO.
+
+## Active Design Work
+
+*   finalize the remaining Master I/O List thresholds (motor current and temperature alarm/warn bounds)
+*   select final sensors and design signal-conditioning/protection circuits
+*   implement the Teensy 4.1 PackML state machine, `QNEthernet` TCP ICD server, Modbus RTU VFD master, and `> 10.0 s` comm/sensor watchdogs
+*   define physical encoder/depth homing procedure to pair with the ICD `HOMING_SYNC` command after power loss
+*   co-design the detailed hardwired E-stop and motor-inhibit schematic with Power
 
 ## Sensor Requirements
 Competition Requirements:
@@ -98,16 +100,11 @@ Mechanical limit switch: Activates a switch once a particular position is reache
 
 ## Open Questions
 
-- What low-level controller should be used?
-- What sensors are required?
-- What IO count and signal types are required?
-- What machine states are needed?
-- What conditions should prevent motion?
-- What faults should stop the machine?
-- What should happen if communication is lost?
-- What safety relay or safety hardware should be used?
-- How should the safety circuit inhibit the motor?
-- How should the system be reset after an E-stop or fault?
+*   What exact I/O pin allocation, signal conditioning, and protection circuits are needed for each selected sensor?
+*   What exact safety relay model and wiring schematic will be used for the E-stop / RCM / STO safety loop?
+*   What are the final motor current and temperature alarm/warn bounds once the Digging and Thrust VFD/motor models are locked in?
+*   What exact Modbus register map applies to the selected Digging VFD and Thrust Micro-VFD models?
+*   How will relative encoders or depth measurements be restored/homed physically after a power cycle (to feed `HOMING_SYNC`)?
 
 ## Issue: Motor Control Aprroach maxrobertson
 
@@ -151,13 +148,6 @@ Mechanical limit switch: Activates a switch once a particular position is reache
 
     -Likely not a good option for controlling the motor in the TBM
 
-### Motor control interfacing
+### Motor Control Interfacing
 
-    
-
-
-
-*   What specific signal conditioning and protection circuits are needed for each sensor?
-*   What control signals are required by the selected VFD or soft starter?
-*   How will relative encoders or depth measurements be restored/homed after a power cycle?
-*   How is the safety relay wired to guarantee motor inhibition while keeping <50 V control power active for telemetry?
+Both the Digging 480 VAC VFD (open-loop vector control) and Thrust 480 VAC Micro-VFD interface with the Teensy 4.1 via **Modbus RTU over Isolated RS-485** plus **24 VDC opto-isolated discrete DI/DO** and hardwired **Switched 24 VDC Dual-Channel STO**. See [Interface Control Document (ICD) §3](../software/icd.md#3-teensy-41--digging--thrust-vfd-interface) for bus parameters and safety watchdogs.

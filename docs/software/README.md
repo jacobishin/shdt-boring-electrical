@@ -13,55 +13,50 @@ Software is responsible for:
 
 ## Current Architecture
 
-The machine will use two control layers.
+The machine uses two control layers, with the Raspberry Pi 5 located at the **Surface Operator Station** (connected directly to a monitor, keyboard, and mouse) and wired to the onboard Teensy 4.1 over a single shielded Ethernet cable.
 
 ```text
-Operator Laptop (GUI)
-      |
-      v
-High-Level Computer (Software - Raspberry Pi)
-      |
-      v
-Low-Level Controller (Control - Teensy 4.1)
-      |
-      v
-   Machine
+Surface Monitor / Keyboard (GUI)
+              |
+              v
+High-Level Computer (Software - Surface Raspberry Pi 5)
+              |  (Shielded Ethernet — TCP + JSON)
+              v
+Low-Level Controller (Control - Onboard Teensy 4.1)
+              |
+              v
+           Machine
 ```
 
 ### High-Level Computer
 
-Expected responsibilities include:
+The high-level computer is a **Raspberry Pi 5** at the Surface Operator Station (powered from the spare surface 120 VAC circuit so it remains online during machine power loss). Responsibilities include:
 
-*   operator communication and GUI hosting/backend services
-*   networking and active monitoring of all communication links
-*   telemetry handling and 0.1 Hz JSON POST requests to the TBC server
-*   data logging of all I/O List parameters to an external datastore
-*   sending high-level operating commands and interlock-override requests (with TBC approval) to the low-level controller
+*   running the Operator & Telemetry GUI directly on the surface monitor (`10 Hz` display refresh)
+*   monitoring the Ethernet link to the Teensy 4.1 (Warn `> 2.0 s`, Stale-data flag `> 3.0 s`, Global Abort `> 10.0 s`)
+*   sending `0.2 Hz` nominal (`≥ 0.1 Hz` required) JSON HTTPS POST telemetry to the TBC competition server
+*   logging all Master I/O List parameters off-machine to **SQLite / CSV files** on the Surface Pi 5
+*   sending PackML state commands, Unit Mode switches, manual setpoints, and TBC-approved interlock-override requests to the low-level controller
 
-Exact hardware is still TBD (baseline: Raspberry Pi). 
+### Interface with Low-Level Controller & Network Architecture
 
-### Interface with Low-Level Controller
+Control implements the firmware on the onboard low-level controller (**Teensy 4.1**). The design rationale and full interface specification are documented in:
 
-Control implements the firmware/software on the low-level controller (Teensy 4.1). Software and Control jointly define the communication protocol (ICD), command set, telemetry packets, and heartbeat watchdog between the Raspberry Pi and Teensy 4.1.
+*   [Inter-Controller & Field Communications Decision](../decisions/inter-controller-comms.md) — trade-offs and rationale for Surface Pi 5 + Monitor, Ethernet + TCP + JSON, Modbus RTU VFDs, and SQLite/CSV logging.
+*   [Interface Control Document (ICD)](icd.md) — direct shielded Ethernet (TCP + newline-delimited JSON), `10 Hz` bidirectional heartbeat/telemetry, `> 10.0 s` Local/Global Abort, TBC JSON schema, and comms BOM.
 
-## M2 Design Work
+## Active Design Work
 
-*   co-define the communication protocol (ICD) and command/telemetry data exchanged between the Raspberry Pi and Teensy 4.1 with Control
-*   define GUI requirements (Critical I/O displays, alarm/warn indicators, interlock status, TBC-approved interlock disable mechanism, manual fallback controls)
-*   define telemetry requirements (including the 0.1 Hz TBC JSON schema)
-*   define external datastore logging requirements
-*   define networking and reconnect behavior
-*   define high-level communication-loss handling, stale-data indicators, and global abort triggers
-*   create the first high-level software structure and GUI prototypes
+*   implement the Pi 5 TCP client, link watchdog, and newline-delimited JSON parser per [icd.md](icd.md)
+*   implement the Operator & Telemetry GUI (Critical I/O displays, alarm/warn indicators, interlock status, TBC-approved interlock disable mechanism, manual fallback controls, stale-data and power-loss banners)
+*   implement the `0.2 Hz` TBC server HTTP POST JSON forwarder and SQLite/CSV logger
+*   validate reconnect, stale-data flagging (`> 3.0 s`), and Global Abort (`> 10.0 s`) behavior with Control
 
 ## Open Questions
 
-*   How should the high-level computer and low-level controller communicate (e.g., Ethernet, CAN, USB/UART)?
-*   What messages and heartbeat intervals need to be exchanged in the ICD?
-*   What information should the operator see on the primary tab vs. specialized tabs?
-*   What commands should the operator be allowed to send in closed-loop vs. manual fallback modes?
-*   How should the external datastore be structured for live viewing and debugging?
-*   How should the GUI indicate stale data, network loss, or machine power loss?
+*   What information should the operator see on the primary GUI tab vs. specialized diagnostic tabs?
+*   What exact visual layout and alert hierarchy should the GUI use for stale-data, surface network loss, and machine power-loss notifications?
+*   What exact TBC server endpoint URL, authentication header format, and Stateplane coordinate transform parameters will be provided for Competition Week?
 
 ## Extra Note
 
