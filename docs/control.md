@@ -100,7 +100,8 @@ Control owns both the physical electrical interfacing and the embedded C/C++ fir
         -relies on pre-defined settings rather than the feedback from the motor
         -closed loop control allows for more precision continously adjusting the motors parameters
 
-
+    Closed loop vector control
+        -
 -Across the Line Starting (ATL/DOL)
     -direct connection to full line voltage using contactors and relays
     -Extremely High in rush current to motors
@@ -118,3 +119,75 @@ Control owns both the physical electrical interfacing and the embedded C/C++ fir
 *   What control signals are required by the selected VFD or soft starter?
 *   How will relative encoders or depth measurements be restored/homed after a power cycle?
 *   How is the safety relay wired to guarantee motor inhibition while keeping <50 V control power active for telemetry?
+
+
+## Sensor selection and mapping
+
+### Measurement Ranges
+
+![measurementrangestable]("C:\Users\maxro\Downloads\Screenshot 2026-12-05 154156.png")
+
+measurements that must be recorded by sensors:
+
+- rail voltages (480 VAC, 120 VAC, 24 VDC)
+
+Sensor: HoneyWell GLACO1C limit switch
+
+-Drill RPM
+    measure drilling progress, current depth and motor current. Must detect motor temperature. detect overheating and over-inclination.
+    measure deviation from initial inclination.
+
+    Method 1: Read motor speed using frequency from VFD. doesnt actually directly measure RPM, it is calculated. Can also be read through vector control (Open(no encoder)/Closed)
+
+    Method 2: use encoder: higher resolution, greater accuracy, can be more expensive (low cost). 
+    -Rotary Encoder: provides exact RPM and rotor position to the VFD for closed loop vector control.
+    maintains high torque at low speeds. 
+
+    Sensor 1: ifm RUP500 incremental encoder with a magnetic sensing core and IP67 housing for most accurate as possible RPM and direction tracking. Expensive (300-500)
+
+    Sesnor 2: Omron E2B proximity sensor. detects metals in proximity to sensor. Can measure RPM by sending a pulse each time metal passes in front of it. The MCU would count the pulses to then calculate RPM. Make sure target RPM doesnt exceed max E2B response frequency (typically 400 Hz - 1.5 kHz).
+
+    Sensor 3 (torque): use Split core hall effect current transducer. clamped on conductor wire, captures magnetic field emmiting from wire and produces a small voltage from a hall element to measure the current in the conductor. In an electric motor (especially AC motors controlled by a VFD), torque-producing current is directly proportional to motor shaft torque :
+
+                                                T= K x I    T: torque, K: motors torque constant, I: measured current
+    Cheapest way to measure torque
+
+
+
+    
+-Machine inclination
+    
+    Sensor 1: WitMotion HWT905-RS485 9-axis inertial measurement unit and digital inclinometer, combines accelerometer and magnometer
+    0.05 degree accuracy
+
+    Sensor 2: dual axis tilt sensor/2-axis inclinometer, simultaneously measures inclination angle along two perpendicular planes relative to gravity. best type for project; MEMS tilt sensor, uses silicon structures to detect changes in capacitance caused by gravity
+
+
+-Machine Depth
+    measure depth of the TBM underground.
+
+    Sensor 1: Staiysm MSR500 magnetic linear encoder reading head, linear measuring over 100 meters, IP67 housing, 
+    comes with 3 meter cable; would require a cable reel or junction box on the moving machine to trasmit back to the HLC.
+
+    Sensor 2: Banner LE550I laser sensor, mounted on upper frame aimed down at a clean slate on the machine. measure distance of laser origin to conatact point on the machine
+
+    **rotary encoder
+
+-Machine temperature
+
+    Sensor 1: Omega RTD-809 coin-style temperature sensor 100 ohm class A DIN platinum element, measures -60 to 230 degrees celsius
+
+-Thrust force
+    measure force in newtons on machine from thrust mechansism
+
+    Sensor 1: Load cell placed in vertical load path, measure pushing force along on axis. When force is applied to cell, strain gauges compress and change internal resistance. resistance change throws wheatstone bridge off balance and produces a voltage signal proportional to the load, readout converts the signal.
+
+-E-stop status
+
+    implement a safety relay auxiliary contact, wire e stop buttons to dedicated 24 VDC safety relay.
+
+### Sensor Mapping
+
+
+![SensorMapping]("C:\Users\maxro\Downloads\IMG_0213.jpeg")
+
