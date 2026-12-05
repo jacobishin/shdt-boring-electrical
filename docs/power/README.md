@@ -31,15 +31,19 @@ Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and di
                               +---- Branch Protection --> Thrust Micro-VFD --> Thrust Motor
 
 
-120 VAC Supply (1 of 2 TBC 20 A Circuits)
+120 VAC Supply (Circuit #1 — 20 A)
    |
-24 VDC Power Supply (240-480 W)
+   +---- Mean Well EDR-120-24 (120 W) --> Unswitched 24 VDC Bus (Teensy, Sensors, Safety Relay, RCM)
+   |                                         |
+   |                                      5 VDC Buck (5 V / 3 A) --> Teensy 4.1 & 5 V Sensors
    |
-   +---- Unswitched 24 VDC Bus (Control, Sensors & Telemetry Electronics)
-   |        |
-   |     5 VDC Conversion (Low-Voltage Logic)
+   +---- Mean Well NDR-240-24 (240 W) --> Safety Relay NO Contacts --> Switched 24 VDC Bus (Contactor Coil, VFD DI, Bleed Relay)
    |
-   +---- Switched 24 VDC Bus (E-Stop Gated Contactor Coils, VFD STO & Actuators)
+   +---- Enclosure Cooling Fans (2× 120 VAC)
+
+120 VAC Supply (Circuit #2 — 20 A, External Operator Station)
+   |
+   +---- Raspberry Pi 5 (Official USB-C PSU) + External HDMI Monitor + Network Comms
 ```
 
 ### High-Power & Motor Control Hardware
@@ -51,18 +55,24 @@ Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and di
 
 ### Low-Voltage Distribution
 
-*   120 VAC (single 20 A circuit) to 24 VDC power supply (240–480 W class, e.g., NDR-240-24 / NDR-480-24) and distribution
-*   Separation of unswitched 24 VDC control/telemetry bus (remains active during E-stop) and switched 24 VDC coil/actuator bus (physically interrupted during E-stop)
-*   DC/DC conversion (5 VDC) for low-level and high-level logic hardware
-*   Second TBC 120 VAC circuit left spare for external convenience loads (e.g., Operator Station laptop)
+*   120 VAC Circuit #1 feeds two isolated 24 VDC supplies — existing **`Mean Well EDR-120-24`** (120 W) for **Unswitched 24 VDC** and **`Mean Well NDR-240-24`** (240 W) for **Switched 24 VDC** — plus 2× 120 VAC enclosure cooling fans
+*   Switched 24 VDC routes through the Safety Relay's Normally Open contacts so contactor coils and VFD inhibit inputs are physically de-energized on E-stop while Unswitched telemetry stays alive
+*   Single 24 V → 5 V / 3 A buck converter on Unswitched 24 VDC for Teensy 4.1 and 5 V sensors
+*   120 VAC Circuit #2 powers the external Operator Station (Raspberry Pi 5 via official USB-C adapter, external HDMI monitor, and network comms)
 
 ### Safety & E-Stop Power Interruption
 
 *   Design the physical E-stop circuit, safety relay wiring, and motor-inhibit/contactor coil connections so hazardous power is interrupted near the source while maintaining safe low-voltage telemetry.
 
+## Power Budget & Stored Energy
+
+*   **Power Budget ([power-budget.xlsx](power-budget.xlsx)):** 4-tab live spreadsheet (`Summary & Margins`, `480 VAC`, `120 VAC`, `24V & 5V DC`) covering 20 HP digging + 3 HP thrust (+25% margin), Option 1 480→120 V stacklight transformer, cooling fans, dual 24 VDC PSUs, and 5 VDC logic.
+    *   **NABC 100 kW Cap:** **PASS** (~37.5 kW simultaneous peak @ 150% VFD overload + 25% margin; <48 kW extreme 200% breakaway).
+    *   **120 VAC 20 A Breakers:** **PASS** (Circuit #1 ~4.2 A cont / ~5.2 A peak; Circuit #2 ~2.3 A cont / ~2.7 A peak vs. 16 A NEC continuous limit).
+    *   **24 VDC Thermal Derating (60 °C):** Unswitched `EDR-120-24` (90 W @ 60 °C) carries ~80.6 W cont / ~85.0 W peak (**PASS**); Switched `NDR-240-24` (180 W @ 60 °C) carries ~52.8 W cont / ~100.8 W peak (**PASS**).
+*   **Stored Energy ([stored-energy.md](stored-energy.md)):** FDP Section 6 analysis of VFD DC-bus energy (~617 J nominal / ~901 J worst-case at 750 VDC), fail-safe NC 1000 VDC bleed relays + pulse-rated resistors (`2.0 kΩ` / `10.0 kΩ`) proving `<50 V` in **≤16 s** (vs. 30 s limit), door-mounted safe-voltage indicator, and full mechanical/non-electrical inventory.
+
 ## Open Questions
 
-*   What is the peak and continuous current draw of the main drive motor under load?
-*   Will the main motor use a VFD, soft starter, or across-the-line contactor?
-*   What enclosure cooling is required to keep power electronics below maximum operating temperatures?
-*   How are the separate 24 VDC control and peripheral buses isolated during an E-stop event?
+*   What are the final motor/VFD nameplate specs (HP, FLA, efficiency, DC-bus capacitance) once Mechanical/Power lock hardware?
+*   What are the final Control sensor/relay datasheet currents to replace the worst-case allowances in [power-budget.xlsx](power-budget.xlsx)?
