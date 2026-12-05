@@ -20,8 +20,8 @@ Consolidated electrical, safety, control, and software requirements from the **N
 
 | ID | Requirement | Artifact | Verification | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `PWR-01` | Use only TBC-provided 480 VAC 3-phase (bare wire to `SCM4100P7W`) and 120 VAC 20 A circuits (≤100 kW total incl. inrush; AC ≤700 V, DC ≤1000 V) feeding Digging & Thrust VFDs plus split Unswitched (<50 V telemetry) / Switched (E-stop gated STO/coils) 24 VDC buses. | [power-distribution.md](decisions/power-distribution.md), [power/README.md](power/README.md) | Analysis / Test | `Defined` |
-| `PWR-02` | Protect HV circuits with breakers/fuses, ground fault monitoring (e.g., Bender RCM420 tripping main contactor), and HV capacitor discharge to <50 V in ≤30 s with a safe indicator. | [power/README.md](power/README.md), [power-distribution.md](decisions/power-distribution.md) | Inspection / Test | `Open` |
+| `PWR-01` | Use only TBC-provided 480 VAC 3-phase (bare wire to `SCM4100P7W`) and 120 VAC 20 A circuits (≤100 kW total incl. inrush; AC ≤700 V, DC ≤1000 V) feeding Digging & Thrust VFDs plus split Unswitched (<50 V telemetry) / Switched (E-stop gated STO/coils) 24 VDC buses. | [power-distribution.md](decisions/power-distribution.md), [power/power-budget.xlsx](power/power-budget.xlsx), [power/README.md](power/README.md) | Analysis / Test | `Defined` |
+| `PWR-02` | Protect HV circuits with breakers/fuses, ground fault monitoring (e.g., generic RCM / GF relay tripping main contactor), and HV capacitor discharge to <50 V in ≤30 s with a safe indicator. | [power/stored-energy.md](power/stored-energy.md), [power/power-budget.xlsx](power/power-budget.xlsx), [power/README.md](power/README.md), [power-distribution.md](decisions/power-distribution.md) | Inspection / Test | `In Progress` |
 | `PWR-03` | Enforce cable color-coding (voltage/phase/function), locking HV connectors, spec-compliant crimp/solder, grounded EMI shielding on signal wires, and rated enclosure cooling. | [power/README.md](power/README.md) *(specs TBD)* | Inspection | `Open` |
 
 ---
