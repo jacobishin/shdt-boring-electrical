@@ -4,7 +4,7 @@ This document quantifies all electrical and non-electrical stored energy sources
 
 ---
 
-## 1. High-Voltage Electrical Stored Energy (VFD DC-Bus Capacitors)
+## 1. High-Voltage Electrical Stored Energy
 
 Both the **Digging VFD (20–25 HP)** and the **Thrust Micro-VFD (3 HP)** are mounted **inside the grounded, locked metal HV electrical enclosure** (NEMA 12 / NEMA 4 / IP54+). Inside each VFD, a 6-pulse rectifier converts 480 VAC 3-phase into a high-voltage DC bus stored across internal electrolytic capacitors:
 
@@ -15,21 +15,20 @@ Because standard VFD internal bleed resistors typically require **3–5 minutes*
 
 ### 1.1 Stored Energy Calculation ($E = \frac{1}{2}CV^2$)
 
-Conservative capacitance estimates (~100–120 µF/kW for 480 V drives) are used until exact VFD datasheets are locked in, with **+20% electrolytic capacitance tolerance** included for worst-case sizing:
+Capacitance estimates (~100–120 µF/kW for 480 V drives) are used until exact VFDs are secured.
 
 | VFD / Source | Est. Nominal $C$ | Worst-Case $C$ (+20%) | Nominal Energy (@ 680 VDC) | Worst-Case Energy (@ 750 VDC, +20% $C$) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Digging VFD** (20–25 HP class) | 2,200 µF | 2,640 µF | **508.6 J** | **742.5 J** |
 | **Thrust Micro-VFD** (3 HP class) | 470 µF | 564 µF | **108.7 J** | **158.6 J** |
-| **Total HV Capacitive Energy** | **2,670 µF** | **3,204 µF** | **617.3 J** | **901.1 J** |
+| **Total HV Capacitive Energy** | **2,670 µF** | **3,204 µF** | **617.3 J** | **901.1 J |
 
-*(Update $C$ values once exact Digging VFD and Thrust Micro-VFD models are finalized.)*
 
 ---
 
 ## 2. Active Bleed / Discharge Circuit & RC Timing Proof
 
-### 2.1 Architecture (Option A — Fail-Safe NC Bleed Relay)
+### 2.1 Architecture
 
 To avoid ~185 W of continuous resistor heat inside the enclosure during digging, each VFD uses a **Normally Closed (NC) 1000 VDC-rated bleed relay/contactor** wired across its `+DC` / `-DC` bus terminals in series with a pulse-rated wirewound discharge resistor and a high-voltage DC fuse:
 
@@ -76,7 +75,7 @@ Before any team member or TBC inspector opens the HV enclosure, safe voltage (`<
 
 ---
 
-## 4. Complete Machine Stored-Energy Inventory (FDP Section 6)
+## 4. Complete Machine Stored-Energy Inventory
 
 | Energy Domain | Source on Machine | Present? | Magnitude / Hazard | Safing Method | Verification Before Approach / Maintenance |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -88,10 +87,3 @@ Before any team member or TBC inspector opens the HV enclosure, safe voltage (`<
 | **Pneumatic** | Compressed air tanks / lines | **None** | N/A | N/A — all-electric machine | Visual inspection |
 | **Hydraulic** | Hydraulic accumulators / pressurized hoses | **None** | N/A | N/A — all-electric machine | Visual inspection |
 
----
-
-## 5. Verification Test Plan (Pre-Competition / MRR)
-- [ ] **Timed Discharge Test:** Energize both VFDs at 480 VAC, trigger physical E-stop, and record DC-bus voltage vs. time using an isolated HV differential probe / CAT III 1000 V meter to verify `<50 V` in **≤30 s** (target ≤16 s).
-- [ ] **Power-Loss Fail-Safe Test:** Disconnect 120 VAC control power while 480 VAC is live and confirm Main Contactor opens and NC bleed relays discharge both buses to `<50 V` in **≤30 s**.
-- [ ] **Indicator Verification:** Confirm door-mounted safe-voltage indicator accurately tracks DC-bus voltage and turns off/safe below 50 V with 120 VAC unplugged.
-- [ ] **Update Capacitance Values:** Plug in exact datasheet DC-bus capacitance once Digging VFD and Thrust Micro-VFD models are procured.
