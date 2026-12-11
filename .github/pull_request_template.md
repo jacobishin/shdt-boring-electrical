@@ -1,10 +1,6 @@
-## Summary & Reason
+## Summary & Verification
 
 What changed?
-
-## Verification
-
-How was this checked/verified?
 
 ## Subsystem
 
@@ -12,7 +8,7 @@ How was this checked/verified?
 - [ ] Controls & Safety
 - [ ] Software
 - [ ] System architecture
-- [ ] No subsystem, documentation only
+- [ ] Other / no subsystem
 
 ## Related Issues
 

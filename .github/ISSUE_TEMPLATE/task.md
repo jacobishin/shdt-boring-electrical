@@ -8,7 +8,7 @@ assignees: ""
 
 ## Goal
 
-What needs to be accomplished?
+
 
 ## Criteria
 
@@ -18,4 +18,3 @@ What needs to be accomplished?
 
 ## Extra Notes
 
-Relevant dependencies, datasheets, rules, design documents, calculations, or previous issues/PRs.
