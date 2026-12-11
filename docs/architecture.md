@@ -77,7 +77,7 @@ Its responsibilities include:
 *   Interfacing with sensors, actuators, and motor-control signals.
 *   Co-designing the hardwired E-stop safety relay and motor-inhibit interface with Power.
 
-More information in [control](control.md)
+More information in [control](control/README.md)
 
 ### 4.2 Power
 
@@ -90,7 +90,7 @@ Its responsibilities include:
 *   Housing and wiring high-power motor-control hardware (VFDs, soft starters, or contactors) and energized status indication (480 VAC stacklight).
 *   Co-designing the physical E-stop power-interruption and motor-inhibit circuit with Control.
 
-More information in [power](power.md)
+More information in [power](power/README.md)
 
 ### 4.3 Software
 
@@ -106,7 +106,7 @@ Its responsibilities include:
 *   Logging machine data to an external datastore and reporting faults.
 *   Providing software-based shutdown requests.
 
-More information in [software](software.md)
+More information in [software](software/README.md)
 
 ## 5. Safety
 
@@ -154,79 +154,30 @@ These decisions will be developed and documented as the individual subsystems pr
 ## 8. Related Documentation
 
 *   [Requirements documentation](requirements.md)
-*   [Control subsystem documentation](control.md)
-*   [Power subsystem documentation](power.md)
-*   [Software subsystem documentation](software.md)
+*   [Control subsystem documentation](control/README.md)
+*   [Power subsystem documentation](power/README.md)
+*   [Software subsystem documentation](software/README.md)
+*   [Master I/O List](io-list.md)
 
 ## Controller Architecture
 
 The baseline architecture centers on a Raspberry Pi 5 running the Software subsystem, connected to a Teensy 4.1 microcontroller that manages low-level control hardware, firmware, sensors, actuators, and motor-control interfaces. 480 VAC 3-phase (60 Hz) / 120 VAC power, a 100 kW maximum power limit, and JSON telemetry reporting to the server.
 
-## ECU's
+## ECUs
 
-High Level computer         Raspberry Pi 5            Software        hosts remote GUI, monitors network links, logs all I/O data,send
-                                                                      JSON telemetry data to competition server. Sends commands, heartbeats, and shutdown requests
-
-Low Level Controller        Teensy 4.1                 Control        Runs embedded firmware, reads/conditions sensors. enforces critical
-                                                                      I/O bounds. Generates drive/actuator outputs. execcutes safe stop.
-
-Hardwired Relay             24 VDC safety 
-                            relay module           Power and control  Monitors emergency stops. drops 24 VDC source side coild and VFD
-                                                                      safe torque off; stop hazardous motion
-
-Digging motor drive         480 VAC VFD                 Control       powers and controls the digging motor using open loop vector 
-                                                                      control. 
-
-Thrust motor drive          480 VAC Micro-VFD           Control       powers and controls the thrust motor (variable feed speed,
-                                                                      reverse/retraction, and STO) on a dedicated 480 VAC branch.
+| Role | Hardware | Owner | Responsibilities |
+| :--- | :--- | :--- | :--- |
+| High-Level Computer | Raspberry Pi 5 | Software | Hosts the GUI, logs all I/O data, sends JSON telemetry to the competition server, sends commands, and sends heartbeats |
+| Low-Level Controller | Teensy 4.1 | Control | Runs firmware, reads/conditions sensors, enforces safety bounds, generates drive outputs, and executes software e-stop |
+| Hardwired Safety Relay | 24 VDC Safety Relay Module | Power & Control | Monitors physical E-stop loop, drops Switched 24 VDC contactor coils and VFD Safe Torque Off (STO) |
+| Digging Motor Drive | 480 VAC VFD | Control & Power | Powers and controls the digging motor using open-loop vector control via Modbus RTU and hardwired STO. |
+| Thrust Motor Drive | 480 VAC Micro-VFD | Control & Power | Powers and controls the thrust motor (variable feed speed, reverse/retraction, and STO) on a dedicated 480 VAC branch. |
 
 ## Key readings
 
-480 VAC 3-phase voltage/current, total active power draw (capped at 100 kW), 120 VAC circuit voltage, and 24 VDC control rail voltage.
+- 480 VAC 3-phase voltage/current, total active power draw (capped at 100 kW), 120 VAC circuit voltage, and 24 VDC control rail voltage.
+- Cutterhead/motor RPM, digging motor current, and motor temperature.
+- Hardwired E-stop/safety relay state, contactor and STO feedback, and HLC-to-Teensy communication status.
+- Control Outputs: VFD STOP/motor-inhibit permit, Motor run enable, plus optional speed reference and forward/reverse command.
 
-Cutterhead/motor RPM, digging motor current, and motor temperature.
-
-Hardwired E-stop/safety relay state, contactor and STO feedback, and HLC-to-Teensy communication status.
-
-Control Outputs: VFD STOP/motor-inhibit permit, Motor run enable, plus optional speed reference and forward/reverse command.
-
-## Master I/O 
-
-|I/O channel    |      Criticality   |       Units    |     Low alarm  |   High alarm  |  High Warn    |      Low Warn|
-
-| --- | --- | --- | --- | --- | --- | --- |
-
-|E-stop       |        yes           |       Bool    |      0       |      N/A     |      N/A       |           N/A|
-
-|Contactor VFD |
-|Stop           |      yes           |       Bool     |     Mismatch  |    Mismatch  |    N/A         |         N/A|
-
-|Comms timeout  |      yes           |       s        |     N/A      |     1.0       |    0.5        |          N/A|
-
-|Contactor    |
-|Enable & stop  |      yes           |        Bool     |     N/A    |       N/A      |     N/A        |          N/A|
-
-|480 VAC           |
-|3-phase voltage   |    yes           |       V AC     |     430     |      530    |      505         |          455  |                  
-|(BUS)             |
-
-|120 VAC circuit  |
-|voltage (BUS)    |    yes         |         V AC     |     105     |      135     |     128         |          112|
-
-|24 VDC control   |
-|Bus voltage      |    yes          |        V DC     |     21.0     |     27.0     |    25.5        |          22.5|
-
-|Digging motor    |
-|speed            |    yes          |        RPM     |      2      |      55      |      45          |           8|
-
-|Digging motor    |
-|CMD(run/speed/   |
-|dir)             |     yes         |         %/Bool    |    0      |       100    |      N/A         |          N/A|
-
-|Thrust velocity  |     yes         |        %/Bool   |    -100     |     100     |     N/A           |        N/A|
-
-|machine         |
-|inclination     |       yes        |          deg     |     -3.0     |     3.0     |      1.5         |        -1.5|
-
-|Telemetry       |
-|post interval   |      no          |          s       |      N/A      |     20      |      12         |          N/A|
+The Master I/O List is here: [Master I/O List](io-list.md).
