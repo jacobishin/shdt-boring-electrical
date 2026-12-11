@@ -30,7 +30,7 @@ Consolidated electrical, safety, control, and software requirements from the **N
 
 | ID | Requirement | Artifact | Verification | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `CTL-01` | Maintain a Master I/O List (`Criticality`, `Low/High Warn`, `Low/High Alarm`, `Units`) covering properly ranged, filtered, environmentally rated machine & power sensors (RPM, depth, current, temp, inclination, travel limits, voltage rails). | [architecture.md](architecture.md#L193-L232), [control/README.md](control/README.md) | Inspection / Test | `In Progress` |
+| `CTL-01` | Maintain a Master I/O List (`Criticality`, `Low/High Warn`, `Low/High Alarm`, `Units`) covering properly ranged, filtered, environmentally rated machine & power sensors (RPM, depth, current, temp, inclination, travel limits, voltage rails). | [io-list.md](io-list.md), [control/README.md](control/README.md) | Inspection / Test | `In Progress` |
 | `CTL-02` | Teensy 4.1 shall actively monitor all Critical I/O and trigger an interlock if any channel exceeds alarm bounds or is unresponsive for >10 s. | [theory-of-operations.md](theory-of-operations.md), [control/README.md](control/README.md) | Test | `In Progress` |
 | `CTL-03` | >10 s comm loss shall trigger autonomous local abort on Teensy and global abort in Software; power-loss reboot must land in `ABORTED` and restore live physical I/O state (absolute sensors or homing). | [theory-of-operations.md](theory-of-operations.md) | Test | `Defined` |
 | `CTL-04` | Support deliberate open-loop `MANUAL` fallback for non-critical sensor failures (RPM/inclination) while keeping mandatory safety interlocks active. | [theory-of-operations.md](theory-of-operations.md) | Demonstration | `Defined` |

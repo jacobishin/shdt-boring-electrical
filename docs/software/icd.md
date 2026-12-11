@@ -50,7 +50,7 @@ flowchart LR
 | **Command Reply** | After each command | Whether the Teensy accepted or rejected the command (and why). |
 | **Event Alert** | When something trips | State changes, interlock trips, or VFD faults with timestamp. |
 
-*(Warn/alarm limits for each sensor live in [architecture.md](../architecture.md#master-io).)*
+*(Warn/alarm limits for each sensor live in [io-list.md](../io-list.md).)*
 
 ### Link Health & Comm-Loss Rules
 
