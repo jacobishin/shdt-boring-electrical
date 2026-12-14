@@ -75,7 +75,7 @@ Its responsibilities include:
 *   Developing and running the low-level controller firmware on the Teensy 4.1.
 *   Defining and executing machine state logic, safety interlocks, and local fault responses.
 *   Interfacing with sensors, actuators, and motor-control signals.
-*   Co-designing the hardwired E-stop safety relay and motor-inhibit interface with Power.
+*   Designing the hardwired E-stop safety relay and motor-inhibit interface.
 
 More information in [control](control/README.md)
 
@@ -99,12 +99,12 @@ The Software subsystem provides the high-level software functions required to op
 Its responsibilities include:
 
 *   Providing the graphical user interface (GUI).
+    * Displaying machine measurements, alarm/warn bounds, and interlock status information.
 *   Allowing operators to interact with the machine.
-*   Sending high-level operating commands to Control.
-*   Displaying machine measurements, alarm/warn bounds, and interlock status information.
-*   Handling communication between the high-level computer, low-level controller, and competition telemetry server.
+*   Sending high-level operating commands to the machine
+*   Handling communication between the ECU's and competition telemetry server.
 *   Logging machine data to an external datastore and reporting faults.
-*   Providing software-based shutdown requests.
+*    Software-based shutdown requests.
 
 More information in [software](software/README.md)
 
@@ -140,8 +140,6 @@ Specifics will be established during M3.
 
 The following items require further investigation and development:
 
-*   Final selection of control hardware and computing hardware.
-*   Communication interface and protocol (ICD) between Control and Software.
 *   Detailed power distribution and branch protection.
 *   Motor-control hardware and implementation.
 *   Sensor interfacing and signal conditioning.

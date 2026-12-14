@@ -6,10 +6,10 @@ This document explains how the SHDT Tunnel Boring Machine (TBM) starts up, digs,
 
 ## 1. How the System Is Controlled
 
-* **Hardware Safety Circuit (Power + Control):** The physical latching E-stop button, safety relay, main 480 VAC contactor, Lock-Out/Tag-Out (LOTO) disconnect, and motor drive Safe Torque Off (STO — a hardwired signal that prevents the motors from spinning). This circuit works **independently of software**.
-* **Teensy 4.1 (Control):** The authoritative machine controller. It runs the state machine, checks safety interlocks, watches for communication loss (>10 s), and sends speed/direction commands to the Digging and Thrust motor drives (VFDs).
+* **Hardware Safety Circuit (Power + Control):** The physical latching E-stop button, safety relay, main 480 VAC contactor, Lock-Out/Tag-Out (LOTO) disconnect, and motor drive Safe Torque Off. This system works without software/firmware. 
+* **Teensy 4.1 (Control):** The machine controller. It runs the state machine, checks safety interlocks, watches for communication loss (>10 s), and sends speed/direction commands to the Digging and Thrust motor drives (VFDs).
 * **Raspberry Pi 5 & Operator GUI (Software):** Sends operator commands to the Teensy, displays live telemetry, alarms, and stale-data warnings, logs data externally, and sends ≥0.1 Hz telemetry to the TBC server.
-* **Power Rail Rule:** The **Unswitched 24 VDC** rail (Teensy, Pi, sensors, telemetry) stays **ON** whenever the machine has control power (even during an E-stop). **480 VAC** and **Switched 24 VDC** (motor power and STO) are physically cut whenever the machine is not armed.
+* **Power Rail:** Two VDC branches. An unswitched rail (Teensy, Pi, sensors, telemetry) stays on whenever the 120 VAC is plugged in  (even during an E-stop). A switched rail (motor power and STO) are physically cut whenever the machine is not armed.
 
 ---
 
