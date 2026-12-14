@@ -32,8 +32,8 @@ Low-Level Controller (Control - Onboard Teensy 4.1)
 
 The high-level computer is a **Raspberry Pi 5** at the Surface Operator Station (powered from the spare surface 120 VAC circuit so it remains online during machine power loss). Responsibilities include:
 
-*   running the Operator & Telemetry GUI directly on the surface monitor (`10 Hz` display refresh)
-*   monitoring the Ethernet link to the Teensy 4.1 (Stale-data flag `> 3 s`, Global Abort `> 10 s`)
+*   running the Operator & Telemetry GUI directly on the surface monitor (`10 Hz` display refresh), tracking link/lifecycle state (`SW_OFFLINE`, `SW_DISCONNECTED`, `SW_CONNECTED`, `SW_SHUTTING_DOWN`) and dynamically enabling/disabling controls directly from the Teensy's reported PackML state
+*   monitoring the Ethernet link to the Teensy 4.1 (`SW_DISCONNECTED` stale-data flag `> 3 s`, Global Abort `> 10 s`)
 *   sending `0.2 Hz` nominal (`≥ 0.1 Hz` required) JSON HTTPS POST telemetry to the TBC competition server
 *   logging all Master I/O List parameters off-machine to **SQLite / CSV files** on the Surface Pi 5
 *   sending PackML state commands, Unit Mode switches, manual setpoints, and TBC-approved interlock-override requests to the low-level controller

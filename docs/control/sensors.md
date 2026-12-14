@@ -49,7 +49,7 @@ Sensor requirements, candidate technologies, and selection notes for the Control
 
 ### Power & Voltage Rails
 * **480 VAC 3-Phase Voltage / Current / Active Power *(Selected)*:** Dedicated DIN-rail 3-phase Modbus power meter + CTs *(captures total machine intake against the 100 kW NABC cap; Order 2 once 480 V branch sizing is finalized)*.
-* **120 VAC Circuit Voltage *(Optional / Deferred)*:** Miniature UL-recognized 120 VAC → 6 VAC PCB isolation transformer + rectifier/divider *(keeps galvanic isolation at low cost; currently `Required Qty = 0` on BOM because `EDR-120-24`/`NDR-240-24` regulate down to 85 VAC and a 120 VAC loss immediately drops the machine to `POWER_OFF`, flagged by the Surface Pi 5)*.
+* **120 VAC Circuit Voltage *(Optional / Deferred)*:** Miniature UL-recognized 120 VAC → 6 VAC PCB isolation transformer + rectifier/divider *(keeps galvanic isolation at low cost; currently `Required Qty = 0` on BOM because the `NDR-240-24` regulates down to 85 VAC and a 120 VAC loss immediately drops the machine to `POWER_OFF`, flagged by the Surface Pi 5)*.
 * **24 VDC (Unswitched & Switched) & 5 VDC Rails *(Selected)*:** Precision resistor voltage dividers with RC filtering and TVS/clamp protection into Teensy 4.1 ADC pins.
 
 ---
