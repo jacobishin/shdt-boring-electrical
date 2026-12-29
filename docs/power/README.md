@@ -72,8 +72,8 @@ Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and di
 *   **Motor Drive & HV Switching ([motor-drive-and-switching.md](motor-drive-and-switching.md)):** High-level sponsorship requirements for Digging (20 HP nominal) and Thrust (1–3 HP) motors/VFDs, 480 VAC switching & hardwired STO/contactor inhibit architecture, and HV capacitor discharge summary.
 *   **Power Budget ([power-budget.xlsx](power-budget.xlsx)):** 4-tab live spreadsheet (`Summary & Margins`, `480 VAC`, `120 VAC`, `24V & 5V DC`) covering 20 HP digging + 3 HP thrust (+25% margin), Option 1 480→120 V stacklight transformer, cooling fans, 24 VDC PSU, and 5 VDC logic.
     *   **NABC 100 kW Cap:** **PASS** (~37.5 kW simultaneous peak @ 150% VFD overload + 25% margin; <48 kW extreme 200% breakaway).
-    *   **120 VAC 20 A Breakers:** **PASS** (Circuit #1 ~4.2 A cont / ~5.2 A peak; Circuit #2 ~2.3 A cont / ~2.7 A peak vs. 16 A NEC continuous limit).
-    *   **24 VDC Thermal Derating (60 °C):** Consolidating onto a single **`NDR-240-24` (180 W usable @ 60 °C)** easily covers the ~50–65 W realistic total continuous load (~133 W even with unpruned worst-case spreadsheet allowances). *(Update `power-budget.xlsx` 24 V tab to reflect single `NDR-240-24` and remove deleted Ethernet switch / discrete VFD relay allowances.)*
+    *   **120 VAC 20 A Breakers:** **PASS** (Circuit #1 ~4.0 A cont / ~4.7 A peak; Circuit #2 ~2.3 A cont / ~2.7 A peak vs. 16 A NEC continuous limit).
+    *   **24 VDC Thermal Derating (60 °C):** Single **`NDR-240-24` (180 W usable @ 60 °C)** easily covers both branches (~121 W cont / ~138 W peak even with generous spare allowances, **23.5% peak margin — PASS**); existing `EDR-120-24` kept as bench/spare PSU.
 *   **Stored Energy ([stored-energy.md](stored-energy.md)):** FDP Section 6 analysis of VFD DC-bus energy (~617 J nominal / ~901 J worst-case at 750 VDC), pre-procurement VFD terminal/bleed checklist, active discharge sizing (`2.0 kΩ` / `10.0 kΩ` proving `<50 V` in **≤16 s** vs. 30 s limit), contactor EDM welded-contact protection, door-mounted safe-voltage indicator, and full mechanical/non-electrical inventory.
 
 ## Open Questions
