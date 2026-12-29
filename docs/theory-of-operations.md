@@ -1,6 +1,6 @@
 # Theory of Operations
 
-This document explains how the SHDT Tunnel Boring Machine (TBM) starts up, digs, stops, handles faults, and recovers. All state diagrams are in [state-machine.pdf](diagrams/state-machine.pdf). See also [architecture.md](architecture.md), [requirements.md](requirements.md), and [architecture-simplification-audit.md](decisions/architecture-simplification-audit.md).
+This document explains how the TBM starts up, digs, stops, handles faults, and recovers. All state diagrams are in [state-machine.pdf](diagrams/state-machine.pdf). See also [architecture.md](architecture.md) and [requirements.md](requirements.md).
 
 ---
 
