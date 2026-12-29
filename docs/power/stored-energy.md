@@ -58,10 +58,10 @@ where $\ln(680/50) = 2.610$ (nominal) and $\ln(750/50) = 2.708$ (worst-case). In
 
 | VFD Bus | Selected Resistor $R$ (Spec) | Nominal $\tau = RC$ | Nominal $t_{50}$ (680 V → 50 V) | Worst-Case $\tau_{\max}$ (+5% $R$, +20% $C$) | Worst-Case $t_{50,\max}$ (750 V → 50 V) | Peak Current (@ 750 V, -5% $R$) | Peak Power / Pulse Energy | Margin vs. 30 s Limit |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Digging VFD** | **2.0 kΩ**, 100 W pulse-rated, ≥1000 V wirewound | 4.40 s | **11.5 s** | 5.54 s | **15.0 s** | 0.395 A | 296 W peak / 743 J | **+50.0% (PASS)** |
-| **Thrust Micro-VFD** | **10.0 kΩ**, 50 W pulse-rated, ≥1000 V wirewound | 4.70 s | **12.3 s** | 5.92 s | **16.0 s** | 0.079 A | 59 W peak / 159 J | **+46.7% (PASS)** |
+| **Digging VFD** | **2.0 kΩ**, 100 W, 2.845 kV (`Ohmite L100J2K0`) | 4.40 s | **11.5 s** | 5.54 s | **15.0 s** | 0.395 A | 296 W peak / 743 J | **+50.0% (PASS)** |
+| **Thrust Micro-VFD** | **10.0 kΩ**, 50 W, 1.25 kV (`Ohmite HS50-10K-J`) | 4.70 s | **12.3 s** | 5.92 s | **16.0 s** | 0.079 A | 59 W peak / 159 J | **+46.7% (PASS)** |
 
-- **Relay Contact Rating (if external bleed is used):** Minimum **1000 VDC** switching/isolation rating, ≥5 A DC contact current (e.g., sealed HV DC relay/contactor such as TE Connectivity Kilovac / Gigavac / Omron G9EC-class or equivalent).
+- **Relay Contact Rating (if external bleed is used):** Minimum **1000 VDC** SPST-NC, 24 VDC coil, ≥1 A DC rating (peak bleed current ≤0.4 A; e.g., `Gigavac G81B` / `TE Kilovac K41B` class), protected by `Littelfuse LPHV0001Z` holders with `SPF002` (2 A, 1000 VDC, 20 kA IR) fuses. See [motor-drive-and-switching.md](motor-drive-and-switching.md).
 - **Thermal / Pulse Margin:** Standard 100 W and 50 W aluminum-housed wirewound resistors comfortably absorb single-shot pulses of 2–5 kJ (over 3× our worst-case 743 J and 159 J pulses).
 
 ---
@@ -71,8 +71,8 @@ where $\ln(680/50) = 2.610$ (nominal) and $\ln(750/50) = 2.708$ (worst-case). In
 Before any team member or TBC inspector opens the HV enclosure, safe voltage (`<50 V`) is verified through **two independent layers**:
 
 1. **Primary Hardware Indicator (Enclosure Door — Self-Powered):**
-   - A **door-mounted, UL-listed HV DC voltage indicator / 1000 VDC digital panel meter** (wired via current-limiting HV fuses directly across the Digging and Thrust VFD DC buses, or dedicated GracePESDs / Panduit VeriSafe-style DC voltage presence indicator).
-   - Remains illuminated whenever DC-bus voltage is **≥30–50 VDC** and extinguishes (or reads `<50 V`) once discharged—completely independent of 120 VAC, 24 VDC, or software.
+   - A **door-mounted, UL-listed HV DC voltage indicator** (`GracePESDs R-3W` / `R-3W-SR`, NEMA 4X, self-powered **30–1000 VDC**) wired via current-limiting HV fuses (`SPF002`) across the VFD DC buses.
+   - Remains illuminated whenever DC-bus voltage is **≥30 VDC** and extinguishes once safely discharged (`<30 VDC`, well below the 50 V limit)—completely independent of 120 VAC, 24 VDC, or software.
 2. **Secondary Verification (Procedure & Telemetry):**
    - Each VFD's built-in **DC-Bus Charge LED** (visible through enclosure viewing window or after primary door indicator confirms `<50 V`).
    - Optional isolated DC-bus voltage feedback to Teensy 4.1 (`CONTROL_24V_ONLY` transition in [theory-of-operations.md](../theory-of-operations.md)) for GUI status display.

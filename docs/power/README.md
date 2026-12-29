@@ -67,8 +67,9 @@ Power receives site power (480 VAC 3-phase and two 120 VAC 20 A circuits) and di
 
 *   Co-design the hardwired safety loop (`[E-Stop NC + RCM NC + Teensy Watchdog Relay NO] → Safety Relay with Hardware Reset & Contactor EDM`) so hazardous power is interrupted near the source while maintaining safe low-voltage telemetry.
 
-## Power Budget & Stored Energy
+## Power Budget, Motor Drives & Stored Energy
 
+*   **Motor Drive & HV Switching ([motor-drive-and-switching.md](motor-drive-and-switching.md)):** High-level sponsorship requirements for Digging (20 HP nominal) and Thrust (1–3 HP) motors/VFDs, 480 VAC switching & hardwired STO/contactor inhibit architecture, and HV capacitor discharge summary.
 *   **Power Budget ([power-budget.xlsx](power-budget.xlsx)):** 4-tab live spreadsheet (`Summary & Margins`, `480 VAC`, `120 VAC`, `24V & 5V DC`) covering 20 HP digging + 3 HP thrust (+25% margin), Option 1 480→120 V stacklight transformer, cooling fans, 24 VDC PSU, and 5 VDC logic.
     *   **NABC 100 kW Cap:** **PASS** (~37.5 kW simultaneous peak @ 150% VFD overload + 25% margin; <48 kW extreme 200% breakaway).
     *   **120 VAC 20 A Breakers:** **PASS** (Circuit #1 ~4.2 A cont / ~5.2 A peak; Circuit #2 ~2.3 A cont / ~2.7 A peak vs. 16 A NEC continuous limit).

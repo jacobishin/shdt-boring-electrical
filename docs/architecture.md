@@ -156,7 +156,6 @@ The following items require further investigation and development:
 
 *   [Theory of Operations](theory-of-operations.md)
 *   [Requirements Documentation](requirements.md)
-*   [Architecture Simplification & Audit Decision](decisions/architecture-simplification-audit.md)
 *   [Power Distribution Decision](decisions/power-distribution.md)
 *   [Control Subsystem Documentation](control/README.md)
 *   [Power Subsystem Documentation](power/README.md)
